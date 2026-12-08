@@ -1,0 +1,53 @@
+name: Build Maliq Sonic
+
+on:
+  push:
+    branches: [ main, master ]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Get files
+        uses: actions/checkout@v4
+
+      - name: Unpack the project
+        run: |
+          mkdir -p src_build
+          unzip -q project.zip -d src_build
+          ls src_build
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v3
+        with:
+          gradle-version: '8.9'
+
+      - name: Build the app
+        working-directory: src_build
+        run: gradle assembleRelease --no-daemon --stacktrace
+
+      - name: Name the APK
+        run: cp src_build/app/build/outputs/apk/release/app-release.apk MaliqSonic.apk
+
+      - name: Keep a copy as a download
+        uses: actions/upload-artifact@v4
+        with:
+          name: MaliqSonic-APK
+          path: MaliqSonic.apk
+
+      - name: Publish a release you can download directly
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: build-${{ github.run_number }}
+          name: Maliq Sonic build ${{ github.run_number }}
+          files: MaliqSonic.apk
