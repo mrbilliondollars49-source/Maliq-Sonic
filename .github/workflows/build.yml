@@ -1,3 +1,4 @@
+
 name: Build Maliq Sonic
 
 on:
@@ -11,6 +12,7 @@ permissions:
 jobs:
   build:
     runs-on: ubuntu-latest
+
     steps:
       - name: Get files
         uses: actions/checkout@v4
@@ -19,7 +21,23 @@ jobs:
         run: |
           mkdir -p src_build
           unzip -q project.zip -d src_build
-          ls src_build
+          echo "Extracted project contents:"
+          ls -la src_build
+
+      - name: Locate Android project
+        run: |
+          PROJECT_DIR=$(find src_build -type f \
+            \( -name settings.gradle -o -name settings.gradle.kts \) \
+            -print -quit | xargs dirname)
+
+          if [ -z "$PROJECT_DIR" ]; then
+            echo "ERROR: Could not find Gradle settings file."
+            find src_build -maxdepth 4 -type f
+            exit 1
+          fi
+
+          echo "PROJECT_DIR=$PROJECT_DIR" >> "$GITHUB_ENV"
+          echo "Android project found at: $PROJECT_DIR"
 
       - name: Set up Java
         uses: actions/setup-java@v4
@@ -33,11 +51,12 @@ jobs:
           gradle-version: '8.9'
 
       - name: Build the app
-        working-directory: src_build
+        working-directory: ${{ env.PROJECT_DIR }}
         run: gradle assembleRelease --no-daemon --stacktrace
 
       - name: Name the APK
-        run: cp src_build/app/build/outputs/apk/release/app-release.apk MaliqSonic.apk
+        run: |
+          cp "$PROJECT_DIR/app/build/outputs/apk/release/app-release.apk" MaliqSonic.apk
 
       - name: Keep a copy as a download
         uses: actions/upload-artifact@v4
