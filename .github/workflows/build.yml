@@ -20,7 +20,7 @@ jobs:
       - name: Unpack the project
         run: |
           mkdir -p src_build
-          unzip -q project.zip -d src_build
+          unzip -q maliq-05.zip -d src_build
           echo "Extracted project contents:"
           ls -la src_build
 
